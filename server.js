@@ -14,7 +14,6 @@ const app = express();
 app.use(cors());
 app.use(express.json({ limit: '2mb' }));
 
-// R2 (Cloudflare) Yapılandırması
 const s3 = new AWS.S3({
   endpoint: process.env.R2_ENDPOINT,
   accessKeyId: process.env.R2_ACCESS_KEY,
@@ -23,11 +22,14 @@ const s3 = new AWS.S3({
   signatureVersion: 'v4'
 });
 
-// --- HTTP API ROTALARI ---
 app.post('/api/register', async (req, res) => {
   const { email, password, role, name } = req.body;
   if (!['parent', 'child'].includes(role)) return res.status(400).json({ error: 'rol hatali' });
   try {
+    if (role === 'parent') {
+      const p = await pool.query("SELECT 1 FROM users WHERE role='parent' LIMIT 1");
+      if (p.rows.length) return res.status(403).json({ error: 'zaten bir ebeveyn kayitli' });
+    }
     const hash = await bcrypt.hash(password, 10);
     const r = await pool.query(
       `INSERT INTO users (email, password_hash, role, name) VALUES ($1,$2,$3,$4) RETURNING id, role`,
@@ -95,10 +97,8 @@ app.get('/api/audio/:id/url', requireAuth, requireParent, async (req, res) => {
   res.json({ url });
 });
 
-// Test için ana sayfa
 app.get('/', (req, res) => res.send('cocuk-takip-backend calisiyor'));
 
-// --- WEBSOCKET (CANLI DİNLEME) ---
 const server = http.createServer(app);
 const wss = new WebSocket.Server({ server });
 const rooms = {};
@@ -127,10 +127,5 @@ wss.on('connection', (ws, req) => {
   });
 });
 
-// --- SUNUCUYU BAŞLATMA (SUGA UYUMLU) ---
-const PORT = 3000;
-init().then(() => {
-  server.listen(PORT, '0.0.0.0', () => {
-    console.log(`Sunucu ${PORT} portunda calisiyor (WebSocket Aktif)`);
-  });
-});
+const PORT = process.env.PORT || 3000;
+init().then(() => server.listen(PORT, '0.0.0.0', () => console.log(`Sunucu ${PORT} (WebSocket Aktif)`)));
