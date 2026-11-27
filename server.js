@@ -36,7 +36,7 @@ app.post('/api/register', async (req, res) => {
       [email, hash, role, name]
     );
     const u = r.rows[0];
-    const token = jwt.sign({ id: u.id, role: u.role }, process.env.JWT_SECRET, { expiresIn: '30d' });
+    const token = jwt.sign({ id: u.id, role: u.role }, process.env.JWT_SECRET);
     res.json({ token, role: u.role, userId: u.id });
   } catch (e) {
     if (e.code === '23505') return res.status(409).json({ error: 'email kayitli' });
@@ -51,7 +51,7 @@ app.post('/api/login', async (req, res) => {
   if (!u) return res.status(401).json({ error: 'kullanici yok' });
   const ok = await bcrypt.compare(password, u.password_hash);
   if (!ok) return res.status(401).json({ error: 'sifre hatali' });
-  const token = jwt.sign({ id: u.id, role: u.role }, process.env.JWT_SECRET, { expiresIn: '30d' });
+  const token = jwt.sign({ id: u.id, role: u.role }, process.env.JWT_SECRET);
   res.json({ token, role: u.role, name: u.name, userId: u.id });
 });
 
