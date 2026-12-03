@@ -39,10 +39,7 @@ app.post('/api/register', async (req, res) => {
   const { email, password, role, name } = req.body;
   if (!['parent', 'child'].includes(role)) return res.status(400).json({ error: 'rol hatali' });
   try {
-    if (role === 'parent') {
-      const p = await pool.query("SELECT 1 FROM users WHERE role='parent' LIMIT 1");
-      if (p.rows.length) return res.status(403).json({ error: 'zaten bir ebeveyn kayitli' });
-    }
+    // Not: "tek ebeveyn" kisitlamasi kaldirildi; sabit hesaplar sorunsuz kayit olur.
     const hash = await bcrypt.hash(password, 10);
     const r = await pool.query(
       `INSERT INTO users (email, password_hash, role, name) VALUES ($1,$2,$3,$4) RETURNING id, role`,
