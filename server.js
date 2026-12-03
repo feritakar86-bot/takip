@@ -10,14 +10,11 @@ const path = require('path');
 const WebSocket = require('ws');
 const { pool, init } = require('./db');
 const { requireAuth, requireParent } = require('./auth');
-
 const app = express();
 app.use(cors());
 app.use(express.json({ limit: '2mb' }));
 
 // --- Uygulama otomatik guncelleme ---
-// Yeni surum cikarirken: APK'yi public/latest.apk olarak koy ve
-// APP_VERSION_CODE / APP_VERSION_NAME degerlerini artir.
 const APP_VERSION_CODE = 2;
 const APP_VERSION_NAME = '1.1';
 const APK_URL = 'https://takip-n86i.onrender.com/app/latest.apk';
@@ -26,7 +23,6 @@ app.use('/app', express.static(path.join(__dirname, 'public')));
 app.get('/api/appversion', (req, res) => {
   res.json({ versionCode: APP_VERSION_CODE, versionName: APP_VERSION_NAME, url: APK_URL });
 });
-
 const s3 = new AWS.S3({
   endpoint: process.env.R2_ENDPOINT,
   accessKeyId: process.env.R2_ACCESS_KEY,
@@ -39,7 +35,6 @@ app.post('/api/register', async (req, res) => {
   const { email, password, role, name } = req.body;
   if (!['parent', 'child'].includes(role)) return res.status(400).json({ error: 'rol hatali' });
   try {
-    // Not: "tek ebeveyn" kisitlamasi kaldirildi; sabit hesaplar sorunsuz kayit olur.
     const hash = await bcrypt.hash(password, 10);
     const r = await pool.query(
       `INSERT INTO users (email, password_hash, role, name) VALUES ($1,$2,$3,$4) RETURNING id, role`,
