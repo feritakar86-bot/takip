@@ -6,6 +6,7 @@ const multer = require('multer');
 const AWS = require('aws-sdk');
 const cors = require('cors');
 const http = require('http');
+const path = require('path');
 const WebSocket = require('ws');
 const { pool, init } = require('./db');
 const { requireAuth, requireParent } = require('./auth');
@@ -13,6 +14,18 @@ const { requireAuth, requireParent } = require('./auth');
 const app = express();
 app.use(cors());
 app.use(express.json({ limit: '2mb' }));
+
+// --- Uygulama otomatik guncelleme ---
+// Yeni surum cikarirken: APK'yi public/latest.apk olarak koy ve
+// APP_VERSION_CODE / APP_VERSION_NAME degerlerini artir.
+const APP_VERSION_CODE = 2;
+const APP_VERSION_NAME = '1.1';
+const APK_URL = 'https://takip-n86i.onrender.com/app/latest.apk';
+
+app.use('/app', express.static(path.join(__dirname, 'public')));
+app.get('/api/appversion', (req, res) => {
+  res.json({ versionCode: APP_VERSION_CODE, versionName: APP_VERSION_NAME, url: APK_URL });
+});
 
 const s3 = new AWS.S3({
   endpoint: process.env.R2_ENDPOINT,
